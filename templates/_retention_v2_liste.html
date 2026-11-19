@@ -13,6 +13,31 @@
 
 <p class="rv-sub">Udtræk fra {{ udtraek }}. Grå rækker er klaret: grøn, eller opfølgningen er ikke nået endnu.</p>
 
+<h2 class="rv-h">Opfølgning <span class="rv-antal">{{ opfoelgninger|length|dk }} kunder</span></h2>
+<p class="rv-sub">Alle kunder, hvor seneste registrering er rød (30 dage) eller gul (60 dage), også dem, der ikke står på listerne nedenfor. Ældste dato øverst, så de forfaldne står først.</p>
+<div class="v-table-wrap">
+  <table class="v-table">
+    <thead><tr>
+      <th>Kunde</th><th>Brand</th><th>Seneste farve</th><th>Registreret</th><th>Opfølgning</th><th></th>
+    </tr></thead>
+    <tbody>
+    {% for r in opfoelgninger %}
+      <tr class="{{ 'klaret' if r.klaret }}">
+        <td class="navn">{{ r.navn }}</td>
+        <td>{{ r.brand }}</td>
+        <td><span class="farve {{ r.farve_klasse }}">{{ r.farve }}</span></td>
+        <td>{{ r.registreret.strftime('%d-%m-%Y') }}</td>
+        <td>{{ r.naar.strftime('%d-%m-%Y') }}</td>
+        <td><button type="button" class="tb-btn" hx-get="/retention_v2/form?brand={{ r.brand }}&pipedrive_id={{ r.pipedrive_id }}"
+                    hx-target="#form">Registrér</button></td>
+      </tr>
+    {% else %}
+      <tr><td colspan="6" class="empty">Ingen opfølgninger</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+
 <h2 class="rv-h">På vej ned <span class="rv-antal">{{ x_raekker|length|dk }} kunder</span></h2>
 <p class="rv-sub">De {{ x_pct }} % mest faldende kunder i hvert brand, største fald øverst. Seneste 6 måneder mod de samme 6 måneder året før.</p>
 <div class="v-table-wrap">
