@@ -251,7 +251,10 @@ _FINANS_SET  = set(FINANS_SITES)
 # faktisk har. NDW står med vilje IKKE i WATCH_INT_SITES: den liste bruges
 # også af _SITE_TO_BRAND og af månedsrapportens DK-annoncerækker, som ikke
 # skal ændre sig.
-_WATCH_SET   = set(WATCH_DK_SITES) | set(WATCH_INT_SITES) | set(BRAND_GROUPS["nordic_defence"])
+# Shifter (Team Watch NO) står heller ikke i WATCH_INT_SITES af samme grund,
+# men skal måles mod sælgerens Watch NO-budget i opdelt visning.
+_WATCH_SET   = (set(WATCH_DK_SITES) | set(WATCH_INT_SITES)
+                | set(BRAND_GROUPS["nordic_defence"]) | {"Shifter"})
 _MONITOR_SET = set(MONITOR_SITES)
 
 
