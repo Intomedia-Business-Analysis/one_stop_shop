@@ -30,6 +30,9 @@ SUBSCRIPTION_BRANDS = [
     "Policy DK", "HandelsWatch NO", "MedWatch DK", "FødevareWatch DK",
     "Fødevare Watch DK", "All Watch Sites NO", "MediaWatch DK", "Turistmonitor",
     "PolicyWatch DK", "Monitormedier",
+    # Shifter sælges af Team Watch NO som abonnement (fx Jannicke), men site-
+    # navnet har ingen landekode. Uden det her tæller hendes salg som 0.
+    "Shifter",
     # NB: britisk stavemåde ("Defence") — det er værdien PipeDrive sender i [sites].
     "NordicDefenceWatch",
 ]
@@ -47,7 +50,7 @@ BRAND_GROUPS: dict[str, list[str]] = {
     "watch_no": [
         "EnergiWatch NO", "TechWatch NO", "AdvokatWatch NO", "MatvareWatch NO",
         "MedWatch NO", "FinansWatch NO", "EiendomsWatch NO", "Kom24 NO",
-        "HandelsWatch NO", "Medier24 NO", "All Watch Sites NO",
+        "HandelsWatch NO", "Medier24 NO", "All Watch Sites NO", "Shifter",
     ],
     "watch_se": ["FinansWatch SE"],
     "watch_de": ["FinanzBusiness"],
