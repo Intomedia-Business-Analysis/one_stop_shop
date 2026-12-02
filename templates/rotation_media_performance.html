@@ -198,6 +198,7 @@ let selectedMonths   = new Set();
 let sortCol = 'net', sortDir = -1;
 let lastData = null;
 let autoPeriode = null;   // [aar, maaned] hvis siden selv valgte indevaerende maaned
+let loadSeq = 0;          // loebenummer: kun svaret paa det seneste klik maa tegnes
 
 const MONTHS_DA = ['Jan','Feb','Mar','Apr','Maj','Jun','Jul','Aug','Sep','Okt','Nov','Dec'];
 
@@ -420,8 +421,16 @@ function updatePeriodLabel() {
   else                        el.textContent = maaneder + ' ' + aar;
 }
 
-async function loadData() {
+async function loadData(toem = true) {
+  const mitNr = ++loadSeq;
   updatePeriodLabel();
+  // Tom tabellen med det samme, saa overskriften aldrig passer til gamle tal.
+  // Den automatiske genindlaesning (toem=false) lader tabellen staa.
+  if (toem) {
+    document.getElementById('tblBody').innerHTML =
+      `<tr><td colspan="${cols().length}" class="empty">Henter…</td></tr>`;
+    document.getElementById('tblFoot').style.display = 'none';
+  }
   const params = new URLSearchParams();
   params.set('mode', selectedMode);
   if (selectedAccounts.size) params.set('accounts', [...selectedAccounts].join(','));
@@ -431,6 +440,7 @@ async function loadData() {
 
   document.getElementById('lblStatus').textContent = 'Henter…';
   const d = await fetchDashboardData('/tools/rotation/media-performance-data?' + params);
+  if (mitNr !== loadSeq) return;   // der er klikket igen: smid dette svar væk
   if (!d) { document.getElementById('lblStatus').textContent = 'Fejl ved datahentning'; return; }
 
   document.getElementById('lblStatus').textContent = `${(d.rows||[]).length} sites`;
@@ -505,7 +515,7 @@ setInterval(() => {
     syncChipActive('yearChips', selectedYears);
     syncChipActive('monthChips', selectedMonths);
   }
-  loadData();
+  loadData(false);
 }, 5 * 60 * 1000);
 </script>
 <script>initStageScale(); initClock();</script>
