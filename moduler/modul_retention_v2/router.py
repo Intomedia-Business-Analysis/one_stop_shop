@@ -267,12 +267,21 @@ def liste(request: Request, brand: str = "", x: float = Query(X_STANDARD, ge=0, 
         x_df, y_df = x_df[x_df["brand"] == brand], y_df[y_df["brand"] == brand]
 
     farver, navne, idag = _seneste_farver(), _org_navne(), dt.date.today()
+    opfoelgninger = []
+    for (kunde_brand, pid), (farve, dato) in farver.items():
+        naar = _opfoelgning(farve, dato)
+        if naar is None or (brand and kunde_brand != brand):
+            continue
+        opfoelgninger.append({"navn": navne.get(pid, pid), "brand": kunde_brand, "pipedrive_id": pid,
+                              "farve": farve, "farve_klasse": FARVE_KLASSE[farve],
+                              "registreret": dato, "naar": naar, "klaret": naar > idag})
+    opfoelgninger.sort(key=lambda r: r["naar"])
     x_raekker = [{**_kunde(r, farver, navne, idag), "foer": r.aaret_foer, "aaret": r.aaret,
                   "aendring": f"{r.aendring * 100:.0f} %"} for r in x_df.itertuples()]
     y_raekker = [{**_kunde(r, farver, navne, idag), "start": r.start.strftime("%d-%m-%Y"),
                   "snit": f"{r.pr_maaned:.1f}".replace(".", ",")} for r in y_df.itertuples()]
     return templates.TemplateResponse(request, "_retention_v2_liste.html", {
-        "x_raekker": x_raekker, "y_raekker": y_raekker, "x_pct": f"{x:g}", "y_graense": f"{y:g}", "udtraek": udtraek})
+        "x_raekker": x_raekker, "y_raekker": y_raekker, "opfoelgninger": opfoelgninger, "x_pct": f"{x:g}", "y_graense": f"{y:g}", "udtraek": udtraek})
 
 
 @router.get("/retention_v2/kpi", response_class=HTMLResponse)
