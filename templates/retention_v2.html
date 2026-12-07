@@ -26,6 +26,8 @@
     #liste .v-table-wrap { max-height:60vh; overflow-y:auto; }
     .v-table td.navn { white-space:normal; }
     .v-table tr.klaret td { opacity:.45; }
+    /* opacity under 1 lægger cellen i sit eget lag, som ellers tegnes oven på den sticky overskrift. */
+    #liste .v-table th { z-index:1; }
     .farve { display:inline-flex; align-items:center; gap:6px; font-weight:600; }
     .farve::before { content:""; width:9px; height:9px; border-radius:50%; background:currentColor; }
     .farve.rod  { color:var(--danger); }
