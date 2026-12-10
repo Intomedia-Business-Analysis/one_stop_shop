@@ -40,6 +40,9 @@ MINIMUM = 30
 MAKS_BRUGERE = 5
 # Zuora skriver teksten "none" og ikke NULL.
 MANGLER_PIPEDRIVE = {"none", ""}
+# Sitenavne fra 21 og 23, der hedder noget andet i 22_forbrug (fundet 08-12-2026)
+SITE_NAVNE = {"Finans": "finans.dk", "energywatch.eu": "energywatch.com", "amwatch.dk": "amwatch.com",
+              "kommunikationsforum.dk": "kforum.dk"}
 
 
 def _datamappe() -> Path:
@@ -302,3 +305,63 @@ def y_liste(y: pd.DataFrame, graense: float) -> pd.DataFrame:
     De første 2 måneder måles som snit, månederne derefter hver for sig.
     """
     return y[(y["pr_maaned"] <= graense) & (y["max_siden"] <= graense)].sort_values("start")
+
+
+# -------------------------------------
+#   Drill-down pr. kunde
+# -------------------------------------
+def detalje(brand: str, pipedrive_id: str) -> pd.DataFrame:
+    """Kundens panel: en række pr. site med aftaler, brugere, ARR og visninger de seneste 6 hele mdr.
+
+    Mest læste site øverst. Brugere lægges sammen over aftaler på samme site, så en person
+    på to aftaler tælles to gange.
+    """
+    aftaler, abonnementer, forbrug = _detalje_data(
+        *(nyeste(p) for p in ("20_konti", "21_abonnementer", "23_aftaler", "22_forbrug")))
+    kundens_aftaler = aftaler[(aftaler["brand"] == brand) & (aftaler["pipedrive_id"] == pipedrive_id)]
+    kundens_abonnementer = abonnementer[(abonnementer["brand"] == brand) & (abonnementer["pipedrive_id"] == pipedrive_id)]
+    kundens_forbrug = forbrug[(forbrug["brand"] == brand) & (forbrug["pipedrive_id"] == pipedrive_id)]
+    panel = pd.DataFrame({
+        "aftaler": kundens_aftaler.groupby("site")["aftale_id"].nunique(),
+        "brugere": kundens_aftaler.groupby("site")["brugere"].sum(),
+        "arr": kundens_abonnementer.groupby("site")["arr_nu"].sum(),
+        "visninger": kundens_forbrug.groupby("site")["artikelvisninger"].sum(),
+    }).fillna(0)
+    return panel.sort_values("visninger", ascending=False).reset_index()
+
+
+@lru_cache(maxsize=1)
+def _detalje_data(konti_fil, abonnementer_fil, aftaler_fil, forbrug_fil):
+    kunder = _laes(konti_fil)[["account_number", "brand", "pipedrive_id"]]
+
+    # 23: sitene står som en kommasepareret liste. En række pr. site, kun artikeladgang.
+    aftaler = _laes(aftaler_fil)
+    aftaler["site"] = aftaler["sites"].str.split(",")
+    aftaler_sites = aftaler.explode("site")
+    # COMPANY DATA er et dataprodukt. En fejlstavet pakke (ARTICLEE) falder også ud,
+    # accepteret 10-12-2026.
+    artikel_aftaler = aftaler_sites[aftaler_sites["site"].str.endswith(" LOCKED ARTICLE")].copy()
+    artikel_aftaler["site"] = artikel_aftaler["site"].str.removesuffix(" LOCKED ARTICLE").replace(SITE_NAVNE)
+    artikel_aftaler["brugere"] = pd.to_numeric(artikel_aftaler["brugere"])
+    aftaler_kunder = artikel_aftaler.merge(kunder, on="account_number")
+    assert len(aftaler_kunder) == len(artikel_aftaler), "23_aftaler har konti, der ikke findes i 20_konti"
+
+    # 21: et site pr. abonnement (slået op i fct_revenue). Kun artikeladgang og kun
+    # abonnementer med ARR.
+    abonnementer = _laes(abonnementer_fil)
+    artikel_abonnementer = abonnementer[abonnementer["site"].str.endswith(" LOCKED ARTICLE")].copy()
+    artikel_abonnementer["site"] = artikel_abonnementer["site"].str.removesuffix(" LOCKED ARTICLE").replace(SITE_NAVNE)
+    artikel_abonnementer["arr_nu"] = pd.to_numeric(artikel_abonnementer["arr_nu"], errors="coerce")
+    med_arr = artikel_abonnementer[artikel_abonnementer["arr_nu"] > 0]
+    abonnementer_kunder = med_arr.merge(kunder, on="account_number")
+    assert len(abonnementer_kunder) == len(med_arr), "21_abonnementer har konti, der ikke findes i 20_konti"
+
+    # 22: de seneste 6 hele måneder. Udtrækkets egen måned er ikke slut og tæller ikke.
+    forbrug = _laes(forbrug_fil)
+    udtraek = pd.to_datetime(forbrug_fil.stem[-8:], format="%d%m%Y")
+    seneste_maaned = udtraek.to_period("M") - 1
+    seks_maaneder = [str(seneste_maaned - i) for i in range(6)]
+    forbrug_6_mdr = forbrug[forbrug["maaned"].isin(seks_maaneder)].copy()
+    forbrug_6_mdr["artikelvisninger"] = pd.to_numeric(forbrug_6_mdr["artikelvisninger"])
+
+    return aftaler_kunder, abonnementer_kunder, forbrug_6_mdr

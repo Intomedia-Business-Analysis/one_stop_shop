@@ -34,6 +34,17 @@
     .farve.gul  { color:var(--warn); }
     .farve.gron { color:var(--win); }
     .i-nul { font-weight:700; color:var(--danger); }
+    /* Pilen foran hver kunde folder kundens sites ud i rækken under. */
+    .v-table td.pil-celle { width:24px; padding-right:0; }
+    .pil { background:none; border:none; cursor:pointer; font-size:12px; color:var(--ink-3);
+           padding:2px 4px; transition:transform .15s; }
+    .pil.aaben { transform:rotate(90deg); color:var(--ink); }
+    .detalje-raekke > td { background:var(--bg); padding:10px 18px 4px 42px; }
+    .rv-detalje { border-collapse:collapse; font-size:12px; margin-bottom:6px; }
+    .rv-detalje th { font-size:9px; font-weight:700; text-transform:uppercase; letter-spacing:1px;
+                     color:var(--ink-4); text-align:left; padding:0 18px 4px 0; position:static; background:none; }
+    .rv-detalje td { padding:3px 18px 3px 0; border-top:1px solid var(--border); }
+    .rv-detalje .num { text-align:right; }
     #kpi { min-height:118px; } /* pladsen holdes, så siden ikke hopper, når tallene kommer */
     #kpi .stat-bar { margin-bottom:8px; }
     #kpi .rv-sub { margin-bottom:24px; }
@@ -138,6 +149,15 @@
     alert('Noget gik galt (' + e.detail.xhr.status + '). Registreringen er ikke bekræftet. Prøv igen.'));
   document.body.addEventListener('htmx:sendError', () =>
     alert('Kunne ikke nå serveren. Registreringen er ikke bekræftet. Prøv igen.'));
+
+  // Pilen på arbejdslisten. Kaldes af hx-on, lige før HTMX henter panelet.
+  // Lukket: vis rækken og lad HTMX hente. Åben: skjul rækken og stop hentningen.
+  function foldDetalje(event, knap) {
+    const raekke = knap.closest('tr').nextElementSibling;
+    const aaben = knap.classList.toggle('aaben');
+    raekke.hidden = !aaben;
+    if (!aaben) event.preventDefault();
+  }
 </script>
 </body>
 </html>

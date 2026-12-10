@@ -10,6 +10,18 @@
   <td><button type="button" class="tb-btn" hx-get="/retention_v2/form?brand={{ r.brand }}&pipedrive_id={{ r.pipedrive_id }}"
               hx-target="#form">Registrér</button></td>
 {% endmacro %}
+{# Skjult række under kunden. Pilen henter panelet ind i cellen. raekke_id er unik pr. tabel
+   (d-o, d-x, d-y), fordi samme kunde kan stå i både Opfølgning og en af listerne. #}
+{% macro detalje_raekke(raekke_id, kolonner) %}
+  <tr class="detalje-raekke" hidden><td colspan="{{ kolonner }}" id="{{ raekke_id }}"></td></tr>
+{% endmacro %}
+{% macro pil(r, raekke_id) %}
+  <td class="pil-celle"><button type="button" class="pil" aria-label="Vis kundens sites"
+    hx-get="/retention_v2/detaljer?brand={{ r.brand }}&pipedrive_id={{ r.pipedrive_id }}"
+    hx-target="#{{ raekke_id }}"
+    hx-swap="innerHTML"
+    hx-on::before-request="foldDetalje(event, this)">▸</button></td>
+{% endmacro %}
 
 <p class="rv-sub">Udtræk fra {{ udtraek }}. Grå rækker er klaret: grøn, eller opfølgningen er ikke nået endnu.</p>
 
@@ -18,11 +30,12 @@
 <div class="v-table-wrap">
   <table class="v-table">
     <thead><tr>
-      <th>Kunde</th><th>Brand</th><th>Seneste farve</th><th>Registreret</th><th>Opfølgning</th><th></th>
+      <th></th><th>Kunde</th><th>Brand</th><th>Seneste farve</th><th>Registreret</th><th>Opfølgning</th><th></th>
     </tr></thead>
     <tbody>
     {% for r in opfoelgninger %}
       <tr class="{{ 'klaret' if r.klaret }}">
+        {{ pil(r, 'd-o-' ~ loop.index) }}
         <td class="navn">{{ r.navn }}</td>
         <td>{{ r.brand }}</td>
         <td><span class="farve {{ r.farve_klasse }}">{{ r.farve }}</span></td>
@@ -31,8 +44,9 @@
         <td><button type="button" class="tb-btn" hx-get="/retention_v2/form?brand={{ r.brand }}&pipedrive_id={{ r.pipedrive_id }}"
                     hx-target="#form">Registrér</button></td>
       </tr>
+      {{ detalje_raekke('d-o-' ~ loop.index, 7) }}
     {% else %}
-      <tr><td colspan="6" class="empty">Ingen opfølgninger</td></tr>
+      <tr><td colspan="7" class="empty">Ingen opfølgninger</td></tr>
     {% endfor %}
     </tbody>
   </table>
@@ -43,20 +57,22 @@
 <div class="v-table-wrap">
   <table class="v-table">
     <thead><tr>
-      <th>Kunde</th><th>Brand</th><th class="num">Brugere</th><th class="num">Året før</th><th class="num">Seneste 6 md.</th><th class="num">Ændring</th>
+      <th></th><th>Kunde</th><th>Brand</th><th class="num">Brugere</th><th class="num">Året før</th><th class="num">Seneste 6 md.</th><th class="num">Ændring</th>
       <th>Seneste farve</th><th>Opfølgning</th><th></th>
     </tr></thead>
     <tbody>
     {% for r in x_raekker %}
       <tr class="{{ 'klaret' if r.klaret }}">
+        {{ pil(r, 'd-x-' ~ loop.index) }}
         {{ kunde_celler(r) }}
         <td class="num">{{ r.foer|dk }}</td>
         <td class="num">{{ r.aaret|dk }}</td>
         <td class="num">{% if r.aaret == 0 %}<span class="i-nul">Gået i nul</span>{% else %}{{ r.aendring }}{% endif %}</td>
         {{ status_celler(r) }}
       </tr>
+      {{ detalje_raekke('d-x-' ~ loop.index, 10) }}
     {% else %}
-      <tr><td colspan="9" class="empty">Ingen kunder</td></tr>
+      <tr><td colspan="10" class="empty">Ingen kunder</td></tr>
     {% endfor %}
     </tbody>
   </table>
@@ -67,19 +83,21 @@
 <div class="v-table-wrap">
   <table class="v-table">
     <thead><tr>
-      <th>Kunde</th><th>Brand</th><th class="num">Brugere</th><th>Startdato</th><th class="num">Snit pr. md.</th>
+      <th></th><th>Kunde</th><th>Brand</th><th class="num">Brugere</th><th>Startdato</th><th class="num">Snit pr. md.</th>
       <th>Seneste farve</th><th>Opfølgning</th><th></th>
     </tr></thead>
     <tbody>
     {% for r in y_raekker %}
       <tr class="{{ 'klaret' if r.klaret }}">
+        {{ pil(r, 'd-y-' ~ loop.index) }}
         {{ kunde_celler(r) }}
         <td>{{ r.start }}</td>
         <td class="num">{{ r.snit }}</td>
         {{ status_celler(r) }}
       </tr>
+      {{ detalje_raekke('d-y-' ~ loop.index, 9) }}
     {% else %}
-      <tr><td colspan="8" class="empty">Ingen kunder</td></tr>
+      <tr><td colspan="9" class="empty">Ingen kunder</td></tr>
     {% endfor %}
     </tbody>
   </table>

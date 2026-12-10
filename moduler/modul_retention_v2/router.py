@@ -376,6 +376,15 @@ def form(request: Request, brand: str, pipedrive_id: int, user=Depends(get_curre
         "historik": _historik(brand, pipedrive_id), **_forhaandsvisning(navn, "", "")})
 
 
+@router.get("/retention_v2/detaljer", response_class=HTMLResponse)
+def detaljer(request: Request, brand: str, pipedrive_id: int, user=Depends(get_current_user)):
+    _kraev_adgang(user)
+    brand = _valgt_brand(brand)
+    panel = beregning.detalje(brand, str(pipedrive_id))
+    return templates.TemplateResponse(request, "_retention_v2_detaljer.html", {
+        "raekker": panel.to_dict("records")})
+
+
 @router.post("/retention_v2/registrer", response_class=HTMLResponse)
 def registrer(request: Request, brand: str = Form(), pipedrive_id: int = Form(), farve: str = Form(),
               kommentar: str = Form(""), user=Depends(get_current_user)):
