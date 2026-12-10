@@ -1,0 +1,22 @@
+{# Fragmentet under pilen på arbejdslisten: kundens sites. Kun visning, alt er regnet i beregning.detalje. #}
+{% if raekker %}
+<table class="rv-detalje">
+  <thead><tr>
+    <th>Site</th><th class="num">Aftaler</th><th class="num">Brugere</th><th class="num">ARR (kr.)</th><th class="num">Visninger, seneste 6 md.</th>
+  </tr></thead>
+  <tbody>
+  {% for r in raekker %}
+    <tr>
+      <td>{{ r.site }}</td>
+      <td class="num">{{ r.aftaler|dk }}</td>
+      <td class="num">{{ r.brugere|dk }}</td>
+      <td class="num">{{ r.arr|round|dk }}</td>
+      <td class="num">{{ r.visninger|dk }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+<p class="rv-sub">Mest læste site øverst. Brugere lægges sammen over aftaler på samme site, så en person på to aftaler tælles to gange.</p>
+{% else %}
+<p class="rv-sub">Kunden har ingen aftaler, abonnementer eller visninger på et site.</p>
+{% endif %}

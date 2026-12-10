@@ -1,4 +1,5 @@
 {# Fragmentet #efter på retention_v2_oversigt.html. Kun visning, alt er regnet i router/beregning. #}
+{% from "_retention_v2_makroer.html" import pil, detalje_raekke %}
 <div class="section-head">
   <span class="section-label">Forbrug efter første opkald</span>
 </div>
@@ -7,12 +8,13 @@
 <div class="v-table-wrap">
   <table class="v-table">
     <thead><tr>
-      <th>Kunde</th><th>Brand</th><th>Seneste farve</th><th>Første opkald</th><th class="num">Før</th>
+      <th></th><th>Kunde</th><th>Brand</th><th>Seneste farve</th><th>Første opkald</th><th class="num">Før</th>
       {% for m in maaneder %}<th class="num">{{ m }}{% if loop.last %}*{% endif %}</th>{% endfor %}
     </tr></thead>
     <tbody>
     {% for r in raekker %}
       <tr>
+        {{ pil(r, 'd-e-' ~ loop.index) }}
         <td class="navn">{{ r.navn }}</td>
         <td>{{ r.brand }}</td>
         <td>{% if r.farve %}<span class="farve {{ r.farve_klasse }}">{{ r.farve }}</span>{% endif %}</td>
@@ -20,8 +22,9 @@
         <td class="num">{{ r.foer }}</td>
         {% for tal in r.maanedstal %}<td class="num{% if loop.last and r.red_flag %} flag{% endif %}">{{ tal }}</td>{% endfor %}
       </tr>
+      {{ detalje_raekke('d-e-' ~ loop.index, 6 + maaneder|length) }}
     {% else %}
-      <tr><td colspan="{{ 5 + maaneder|length }}" class="empty">Ingen registrerede kunder endnu</td></tr>
+      <tr><td colspan="{{ 6 + maaneder|length }}" class="empty">Ingen registrerede kunder endnu</td></tr>
     {% endfor %}
     </tbody>
   </table>

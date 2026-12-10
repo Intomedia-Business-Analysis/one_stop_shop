@@ -339,7 +339,7 @@ def oversigt_efter_opkald(request: Request, brand: str = "", user=Depends(get_cu
     for r in tabel.to_dict("records"):
         farve, _ = farver.get((r["brand"], r["pipedrive_id"]), (None, None))
         raekker.append({
-            "navn": navne.get(r["pipedrive_id"], r["pipedrive_id"]), "brand": r["brand"],
+            "navn": navne.get(r["pipedrive_id"], r["pipedrive_id"]), "brand": r["brand"], "pipedrive_id": r["pipedrive_id"],
             "farve": farve, "farve_klasse": FARVE_KLASSE.get(farve),
             "foerste": pd.Timestamp(r["foerste"]).strftime("%d-%m-%Y"),
             "foer": f"{r['foer']:.2f}".replace(".", ","),
@@ -374,6 +374,15 @@ def form(request: Request, brand: str, pipedrive_id: int, user=Depends(get_curre
     return templates.TemplateResponse(request, "_retention_v2_form.html", {
         "brand": brand, "pipedrive_id": pipedrive_id, "navn": navn, "farver": FARVER, "farve_klasse": FARVE_KLASSE,
         "historik": _historik(brand, pipedrive_id), **_forhaandsvisning(navn, "", "")})
+
+
+@router.get("/retention_v2/detaljer", response_class=HTMLResponse)
+def detaljer(request: Request, brand: str, pipedrive_id: int, user=Depends(get_current_user)):
+    _kraev_adgang(user)
+    brand = _valgt_brand(brand)
+    panel = beregning.detalje(brand, str(pipedrive_id))
+    return templates.TemplateResponse(request, "_retention_v2_detaljer.html", {
+        "raekker": panel.to_dict("records")})
 
 
 @router.post("/retention_v2/registrer", response_class=HTMLResponse)
