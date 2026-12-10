@@ -1,0 +1,16 @@
+{# Pilen og kundens sitepanel, delt af tabellerne på Arbejdsliste og Oversigt.
+   Importeres med {% from "_retention_v2_makroer.html" import pil, detalje_raekke %}.
+   CSS og foldDetalje står i _retention_v2_detaljer_hoved.html. #}
+
+{# Skjult række under kunden. Pilen henter panelet ind i cellen. raekke_id skal være unik på
+   siden (d-o, d-x, d-y, d-e), fordi samme kunde kan stå i flere tabeller. #}
+{% macro detalje_raekke(raekke_id, kolonner) %}
+  <tr class="detalje-raekke" hidden><td colspan="{{ kolonner }}" id="{{ raekke_id }}"></td></tr>
+{% endmacro %}
+{% macro pil(r, raekke_id) %}
+  <td class="pil-celle"><button type="button" class="pil" aria-label="Vis kundens sites"
+    hx-get="/retention_v2/detaljer?brand={{ r.brand }}&pipedrive_id={{ r.pipedrive_id }}"
+    hx-target="#{{ raekke_id }}"
+    hx-swap="innerHTML"
+    hx-on::before-request="foldDetalje(event, this)">▸</button></td>
+{% endmacro %}

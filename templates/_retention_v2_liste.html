@@ -10,18 +10,7 @@
   <td><button type="button" class="tb-btn" hx-get="/retention_v2/form?brand={{ r.brand }}&pipedrive_id={{ r.pipedrive_id }}"
               hx-target="#form">Registrér</button></td>
 {% endmacro %}
-{# Skjult række under kunden. Pilen henter panelet ind i cellen. raekke_id er unik pr. tabel
-   (d-o, d-x, d-y), fordi samme kunde kan stå i både Opfølgning og en af listerne. #}
-{% macro detalje_raekke(raekke_id, kolonner) %}
-  <tr class="detalje-raekke" hidden><td colspan="{{ kolonner }}" id="{{ raekke_id }}"></td></tr>
-{% endmacro %}
-{% macro pil(r, raekke_id) %}
-  <td class="pil-celle"><button type="button" class="pil" aria-label="Vis kundens sites"
-    hx-get="/retention_v2/detaljer?brand={{ r.brand }}&pipedrive_id={{ r.pipedrive_id }}"
-    hx-target="#{{ raekke_id }}"
-    hx-swap="innerHTML"
-    hx-on::before-request="foldDetalje(event, this)">▸</button></td>
-{% endmacro %}
+{% from "_retention_v2_makroer.html" import pil, detalje_raekke %}
 
 <p class="rv-sub">Udtræk fra {{ udtraek }}. Grå rækker er klaret: grøn, eller opfølgningen er ikke nået endnu.</p>
 

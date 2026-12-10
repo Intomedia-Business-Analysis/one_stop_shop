@@ -339,7 +339,7 @@ def oversigt_efter_opkald(request: Request, brand: str = "", user=Depends(get_cu
     for r in tabel.to_dict("records"):
         farve, _ = farver.get((r["brand"], r["pipedrive_id"]), (None, None))
         raekker.append({
-            "navn": navne.get(r["pipedrive_id"], r["pipedrive_id"]), "brand": r["brand"],
+            "navn": navne.get(r["pipedrive_id"], r["pipedrive_id"]), "brand": r["brand"], "pipedrive_id": r["pipedrive_id"],
             "farve": farve, "farve_klasse": FARVE_KLASSE.get(farve),
             "foerste": pd.Timestamp(r["foerste"]).strftime("%d-%m-%Y"),
             "foer": f"{r['foer']:.2f}".replace(".", ","),
