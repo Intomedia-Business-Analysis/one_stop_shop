@@ -7,6 +7,9 @@
 {% macro detalje_raekke(raekke_id, kolonner) %}
   <tr class="detalje-raekke" hidden><td colspan="{{ kolonner }}" id="{{ raekke_id }}"></td></tr>
 {% endmacro %}
+{# Tag ved kundenavnet: listen, kunden blev registreret fra. kode er None for kunder,
+   der kun er registreret før 11-12-2026, og så vises intet. lister er router.LISTER. #}
+{% macro liste_tag(kode, lister) %}{% if kode %} <span class="pill liste-{{ kode }}">{{ lister[kode] }}</span>{% endif %}{% endmacro %}
 {% macro pil(r, raekke_id) %}
   <td class="pil-celle"><button type="button" class="pil" aria-label="Vis kundens sites"
     hx-get="/retention_v2/detaljer?brand={{ r.brand }}&pipedrive_id={{ r.pipedrive_id }}"
