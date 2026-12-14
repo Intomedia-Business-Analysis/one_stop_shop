@@ -4,13 +4,14 @@
   <td>{{ r.brand }}</td>
   <td class="num">{{ r.brugere }}</td>
 {% endmacro %}
-{% macro status_celler(r) %}
+{# liste: den liste, knappen står i. Gemmes med registreringen og bliver til tagget på Oversigt og i Opfølgning. #}
+{% macro status_celler(r, liste) %}
   <td>{% if r.farve %}<span class="farve {{ r.farve_klasse }}">{{ r.farve }}</span>{% else %}<span style="color:var(--ink-4)">Ikke ringet</span>{% endif %}</td>
   <td>{{ r.opfoelgning }}</td>
-  <td><button type="button" class="tb-btn" hx-get="/retention_v2/form?brand={{ r.brand }}&pipedrive_id={{ r.pipedrive_id }}"
+  <td><button type="button" class="tb-btn" hx-get="/retention_v2/form?brand={{ r.brand }}&pipedrive_id={{ r.pipedrive_id }}&liste={{ liste }}"
               hx-target="#form">Registrér</button></td>
 {% endmacro %}
-{% from "_retention_v2_makroer.html" import pil, detalje_raekke %}
+{% from "_retention_v2_makroer.html" import pil, detalje_raekke, liste_tag %}
 
 <p class="rv-sub">Udtræk fra {{ udtraek }}. Grå rækker er klaret: grøn, eller opfølgningen er ikke nået endnu.</p>
 
@@ -25,7 +26,7 @@
     {% for r in opfoelgninger %}
       <tr class="{{ 'klaret' if r.klaret }}">
         {{ pil(r, 'd-o-' ~ loop.index) }}
-        <td class="navn">{{ r.navn }}</td>
+        <td class="navn">{{ r.navn }}{{ liste_tag(r.liste, lister) }}</td>
         <td>{{ r.brand }}</td>
         <td><span class="farve {{ r.farve_klasse }}">{{ r.farve }}</span></td>
         <td>{{ r.registreret.strftime('%d-%m-%Y') }}</td>
@@ -57,7 +58,7 @@
         <td class="num">{{ r.foer|dk }}</td>
         <td class="num">{{ r.aaret|dk }}</td>
         <td class="num">{% if r.aaret == 0 %}<span class="i-nul">Gået i nul</span>{% else %}{{ r.aendring }}{% endif %}</td>
-        {{ status_celler(r) }}
+        {{ status_celler(r, 'paa_vej_ned') }}
       </tr>
       {{ detalje_raekke('d-x-' ~ loop.index, 10) }}
     {% else %}
@@ -82,7 +83,7 @@
         {{ kunde_celler(r) }}
         <td>{{ r.start }}</td>
         <td class="num">{{ r.snit }}</td>
-        {{ status_celler(r) }}
+        {{ status_celler(r, 'ikke_i_gang') }}
       </tr>
       {{ detalje_raekke('d-y-' ~ loop.index, 9) }}
     {% else %}

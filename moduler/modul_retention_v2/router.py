@@ -46,6 +46,7 @@ EKSKLUDEREDE_ROLLER = ["marketing", "management"]
 BRANDS = ["Watch", "Finans"]
 FARVER = ["rød", "gul", "grøn"]
 FARVE_KLASSE = {"rød": "rod", "gul": "gul", "grøn": "gron"}
+LISTER = {"paa_vej_ned": "På vej ned", "ikke_i_gang": "Ikke kommet i gang"}
 # Opfølgning beregnes ud fra oprettet og gemmes ikke. Grøn skal ikke følges op.
 OPFOELGNING_DAGE = {"rød": 30, "gul": 60}
 
@@ -96,6 +97,25 @@ def _seneste_farver() -> dict:
     finally:
         conn.close()
 
+
+def _lister() -> dict:
+    """{(brand, pipedrive_id): listekode}: listen fra kundens seneste registrering, der har en."""
+    if _dev():
+        return {}
+    conn = get_conn()
+    try:
+        cur = conn.cursor(as_dict=True)
+        cur.execute("""
+                    SELECT brand, pipedrive_id, liste FROM (
+                        SELECT brand, pipedrive_id, liste, ROW_NUMBER()
+                        OVER (PARTITION BY brand, pipedrive_id
+                               ORDER BY oprettet DESC, id DESC) AS rn
+                        FROM dbo.RetentionOutcomesV2
+                        WHERE liste IS NOT NULL
+                        ) t WHERE rn = 1""")
+        return {(r["brand"], str(r["pipedrive_id"])): r["liste"] for r in cur.fetchall()}
+    finally:
+        conn.close()
 
 def _org_navne() -> dict:
     """{pipedrive_id: org_name}. Mangler navnet, viser siden ID'et."""
@@ -165,13 +185,13 @@ def _historik(brand: str, pipedrive_id: int) -> list:
         conn.close()
 
 
-def _gem(brand: str, pipedrive_id: int, farve: str, kommentar: str, aktivitet_id) -> None:
+def _gem(brand: str, pipedrive_id: int, farve: str, kommentar: str, aktivitet_id, liste) -> None:
     conn = get_conn()
     try:
         cur = conn.cursor()
-        cur.execute("""INSERT INTO dbo.RetentionOutcomesV2 (brand, pipedrive_id, farve, kommentar, pipedrive_activity_id)
-                       VALUES (%s, %s, %s, %s, %s)""",
-                    (brand, pipedrive_id, farve, kommentar or None, aktivitet_id))
+        cur.execute("""INSERT INTO dbo.RetentionOutcomesV2 (brand, pipedrive_id, farve, kommentar, pipedrive_activity_id, liste)
+                       VALUES (%s, %s, %s, %s, %s, %s)""",
+                    (brand, pipedrive_id, farve, kommentar or None, aktivitet_id, liste))
         conn.commit()
     finally:
         conn.close()
@@ -267,12 +287,13 @@ def liste(request: Request, brand: str = "", x: float = Query(X_STANDARD, ge=0, 
         x_df, y_df = x_df[x_df["brand"] == brand], y_df[y_df["brand"] == brand]
 
     farver, navne, idag = _seneste_farver(), _org_navne(), dt.date.today()
+    lister = _lister()
     opfoelgninger = []
     for (kunde_brand, pid), (farve, dato) in farver.items():
         naar = _opfoelgning(farve, dato)
         if naar is None or (brand and kunde_brand != brand):
             continue
-        opfoelgninger.append({"navn": navne.get(pid, pid), "brand": kunde_brand, "pipedrive_id": pid,
+        opfoelgninger.append({"navn": navne.get(pid, pid), "brand": kunde_brand, "pipedrive_id": pid, "liste": lister.get((kunde_brand, pid)),
                               "farve": farve, "farve_klasse": FARVE_KLASSE[farve],
                               "registreret": dato, "naar": naar, "klaret": naar > idag})
     opfoelgninger.sort(key=lambda r: r["naar"])
@@ -281,7 +302,7 @@ def liste(request: Request, brand: str = "", x: float = Query(X_STANDARD, ge=0, 
     y_raekker = [{**_kunde(r, farver, navne, idag), "start": r.start.strftime("%d-%m-%Y"),
                   "snit": f"{r.pr_maaned:.1f}".replace(".", ",")} for r in y_df.itertuples()]
     return templates.TemplateResponse(request, "_retention_v2_liste.html", {
-        "x_raekker": x_raekker, "y_raekker": y_raekker, "opfoelgninger": opfoelgninger, "x_pct": f"{x:g}", "y_graense": f"{y:g}", "udtraek": udtraek})
+        "x_raekker": x_raekker, "y_raekker": y_raekker, "opfoelgninger": opfoelgninger, "x_pct": f"{x:g}", "y_graense": f"{y:g}", "udtraek": udtraek, "lister": LISTER})
 
 
 @router.get("/retention_v2/kpi", response_class=HTMLResponse)
@@ -335,11 +356,13 @@ def oversigt_efter_opkald(request: Request, brand: str = "", user=Depends(get_cu
     maaneder = [k for k in tabel.columns if k not in ("brand", "pipedrive_id", "foerste", "foer", "red_flag")]
     maaneder = maaneder[-6:]
     farver, navne = _seneste_farver(), _org_navne()
+    lister = _lister()
     raekker = []
     for r in tabel.to_dict("records"):
         farve, _ = farver.get((r["brand"], r["pipedrive_id"]), (None, None))
         raekker.append({
             "navn": navne.get(r["pipedrive_id"], r["pipedrive_id"]), "brand": r["brand"], "pipedrive_id": r["pipedrive_id"],
+            "liste": lister.get((r["brand"], r["pipedrive_id"])),
             "farve": farve, "farve_klasse": FARVE_KLASSE.get(farve),
             "foerste": pd.Timestamp(r["foerste"]).strftime("%d-%m-%Y"),
             "foer": f"{r['foer']:.2f}".replace(".", ","),
@@ -348,6 +371,7 @@ def oversigt_efter_opkald(request: Request, brand: str = "", user=Depends(get_cu
         })
     return templates.TemplateResponse(request, "_retention_v2_oversigt_efter.html", {
         "raekker": raekker, "maaneder": maaneder,
+        "lister": LISTER,
         "delvis": f"{data_til.day} af {data_til.days_in_month} dage"})
 
 
@@ -367,12 +391,12 @@ def preview(request: Request, farve: str = Form(""), kommentar: str = Form(""), 
 
 
 @router.get("/retention_v2/form", response_class=HTMLResponse)
-def form(request: Request, brand: str, pipedrive_id: int, user=Depends(get_current_user)):
+def form(request: Request, brand: str, pipedrive_id: int, liste: str = "", user=Depends(get_current_user)):
     _kraev_adgang(user)
     brand = _valgt_brand(brand)
     navn = _org_navne().get(str(pipedrive_id), str(pipedrive_id))
     return templates.TemplateResponse(request, "_retention_v2_form.html", {
-        "brand": brand, "pipedrive_id": pipedrive_id, "navn": navn, "farver": FARVER, "farve_klasse": FARVE_KLASSE,
+        "brand": brand, "pipedrive_id": pipedrive_id, "navn": navn, "liste": liste, "farver": FARVER, "farve_klasse": FARVE_KLASSE,
         "historik": _historik(brand, pipedrive_id), **_forhaandsvisning(navn, "", "")})
 
 
@@ -387,11 +411,13 @@ def detaljer(request: Request, brand: str, pipedrive_id: int, user=Depends(get_c
 
 @router.post("/retention_v2/registrer", response_class=HTMLResponse)
 def registrer(request: Request, brand: str = Form(), pipedrive_id: int = Form(), farve: str = Form(),
-              kommentar: str = Form(""), user=Depends(get_current_user)):
+              kommentar: str = Form(""), liste: str = Form(""), user=Depends(get_current_user)):
     _kraev_adgang(user)
     brand = _valgt_brand(brand)
     if farve not in FARVER:
         raise HTTPException(400, "Ukendt farve")
+    if liste and liste not in LISTER:
+        raise HTTPException(400, "Ukendt liste")
     kommentar = kommentar.strip()[:2000]
     navn = _org_navne().get(str(pipedrive_id), str(pipedrive_id))
     kvittering = {"navn": navn, "farve": farve, "farve_klasse": FARVE_KLASSE[farve],
@@ -405,7 +431,7 @@ def registrer(request: Request, brand: str = Form(), pipedrive_id: int = Form(),
     # får kun INSERT, aldrig UPDATE). Fejler Pipedrive, gemmes rækken alligevel.
     aktivitet_id, pd_fejl = _pipedrive_aktivitet(pipedrive_id, farve, kommentar)
     try:
-        _gem(brand, pipedrive_id, farve, kommentar, aktivitet_id)
+        _gem(brand, pipedrive_id, farve, kommentar, aktivitet_id, liste or None)
     except Exception:
         logger.exception("INSERT i RetentionOutcomesV2 fejlede")
         kvittering["fejl"] = "Registreringen kunne IKKE gemmes i hubben. Prøv igen, og sig til, hvis det gentager sig."

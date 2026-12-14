@@ -1,9 +1,9 @@
 {# Fragmentet #efter på retention_v2_oversigt.html. Kun visning, alt er regnet i router/beregning. #}
-{% from "_retention_v2_makroer.html" import pil, detalje_raekke %}
+{% from "_retention_v2_makroer.html" import pil, detalje_raekke, liste_tag %}
 <div class="section-head">
   <span class="section-label">Forbrug efter første opkald</span>
 </div>
-<p class="rv-sub">Snit pr. dag i artikelvisninger. Før er de 6 hele måneder før måneden for kundens første registrering, derefter én kolonne pr. måned (højst de seneste 6). Rødt tal: seneste måned er 0 eller lavere end før. Kunder, der er registreret i denne måned, har endnu ingen måned efter.</p>
+<p class="rv-sub">Snit pr. dag i artikelvisninger. Før er de 6 hele måneder før måneden for kundens første registrering, derefter én kolonne pr. måned (højst de seneste 6). Rødt tal: seneste måned er 0 eller lavere end før. Kunder, hvis første registrering ligger i den seneste måned med data, har endnu ingen måned efter.</p>
 <p class="rv-sub">* Seneste måned er kun målt delvist ({{ delvis }}).</p>
 <div class="v-table-wrap">
   <table class="v-table">
@@ -15,7 +15,7 @@
     {% for r in raekker %}
       <tr>
         {{ pil(r, 'd-e-' ~ loop.index) }}
-        <td class="navn">{{ r.navn }}</td>
+        <td class="navn">{{ r.navn }}{{ liste_tag(r.liste, lister) }}</td>
         <td>{{ r.brand }}</td>
         <td>{% if r.farve %}<span class="farve {{ r.farve_klasse }}">{{ r.farve }}</span>{% endif %}</td>
         <td>{{ r.foerste }}</td>
