@@ -9,7 +9,7 @@
 {% endmacro %}
 {# Tag ved kundenavnet: listen, kunden blev registreret fra. kode er None for kunder,
    der kun er registreret før 11-12-2026, og så vises intet. lister er router.LISTER. #}
-{% macro liste_tag(kode, lister) %}{% if kode %} <span class="pill liste-{{ kode }}">{{ lister[kode] }}</span>{% endif %}{% endmacro %}
+{% macro liste_tag(kode, lister) %}{% if kode %} <span class="pill liste-{{ kode }}" title="Den liste, kunden blev registreret fra.">{{ lister[kode] }}</span>{% endif %}{% endmacro %}
 {% macro pil(r, raekke_id) %}
   <td class="pil-celle"><button type="button" class="pil" aria-label="Vis kundens sites"
     hx-get="/retention_v2/detaljer?brand={{ r.brand }}&pipedrive_id={{ r.pipedrive_id }}"

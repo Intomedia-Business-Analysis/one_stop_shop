@@ -114,8 +114,8 @@
             <option value="Finans">Finans</option>
           </select>
         </label>
-        <label>På vej ned: de <input type="number" name="x" value="{{ x_standard }}" min="1" max="100" step="1"> % mest faldende</label>
-        <label>Ikke kommet i gang: højst <input type="number" name="y" value="{{ y_standard }}" min="0" step="1"> visninger pr. md.</label>
+        <label title="Regnes pr. brand: de X % af kunderne med størst fald i hvert brand. Filteret påvirker kun listerne her, ikke KPI'erne eller Oversigt.">På vej ned: de <input type="number" name="x" value="{{ x_standard }}" min="1" max="100" step="1"> % mest faldende</label>
+        <label title="Grænsen gælder to gange: snittet i de første 2 hele måneder skal være højst dette tal, og kunden må ikke have haft en hel måned over det siden.">Ikke kommet i gang: højst <input type="number" name="y" value="{{ y_standard }}" min="0" step="1"> visninger pr. md.</label>
       </form>
 
       {# Henter listen ved start og efter hver registrering. Står VED SIDEN AF #liste og
