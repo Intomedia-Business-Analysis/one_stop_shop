@@ -2,7 +2,11 @@
 {% if raekker %}
 <table class="rv-detalje">
   <thead><tr>
-    <th>Site</th><th class="num">Aftaler</th><th class="num">Brugere</th><th class="num">ARR (kr.)</th><th class="num">Visninger, seneste 6 md.</th>
+    <th>Site</th>
+    <th class="num" title="Kundens adgangsaftaler i B2B admin med artikeladgang til sitet.">Aftaler</th>
+    <th class="num" title="Brugere på aftalerne. En person på to aftaler tælles to gange.">Brugere</th>
+    <th class="num" title="Hvad kundens aktive abonnementer på sitet er værd om året i dag.">ARR (kr.)</th>
+    <th class="num" title="Artikelvisninger på sitet i de seneste 6 hele måneder. Udtrækkets egen måned tæller ikke.">Visninger, seneste 6 md.</th>
   </tr></thead>
   <tbody>
   {% for r in raekker %}

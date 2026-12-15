@@ -12,6 +12,10 @@
               hx-target="#form">Registrér</button></td>
 {% endmacro %}
 {% from "_retention_v2_makroer.html" import pil, detalje_raekke, liste_tag %}
+{# Tooltips, der står i både På vej ned og Ikke kommet i gang. Reglerne står i beregning.py. #}
+{% set tip_brugere = "Aftalebrugere fra B2B admin. Har kunden ingen aftalebrugere, tælles abonnenterne. Kun kunder med 1-5 brugere og uden domæneadgang er med." %}
+{% set tip_farve = "Farven fra kundens seneste registrering." %}
+{% set tip_opfoelgning = "Dato for næste opkald: 30 dage efter rød, 60 dage efter gul. Tom, hvis kunden ikke er ringet op eller er grøn." %}
 
 <p class="rv-sub">Udtræk fra {{ udtraek }}. Grå rækker er klaret: grøn, eller opfølgningen er ikke nået endnu.</p>
 
@@ -20,7 +24,10 @@
 <div class="v-table-wrap">
   <table class="v-table">
     <thead><tr>
-      <th></th><th>Kunde</th><th>Brand</th><th>Seneste farve</th><th>Registreret</th><th>Opfølgning</th><th></th>
+      <th></th><th>Kunde</th><th>Brand</th>
+      <th title="Farven fra kundens seneste registrering.">Seneste farve</th>
+      <th title="Datoen for kundens seneste registrering.">Registreret</th>
+      <th title="Dato for næste opkald: 30 dage efter en rød registrering, 60 dage efter en gul.">Opfølgning</th><th></th>
     </tr></thead>
     <tbody>
     {% for r in opfoelgninger %}
@@ -47,8 +54,12 @@
 <div class="v-table-wrap">
   <table class="v-table">
     <thead><tr>
-      <th></th><th>Kunde</th><th>Brand</th><th class="num">Brugere</th><th class="num">Året før</th><th class="num">Seneste 6 md.</th><th class="num">Ændring</th>
-      <th>Seneste farve</th><th>Opfølgning</th><th></th>
+      <th></th><th>Kunde</th><th>Brand</th>
+      <th class="num" title="{{ tip_brugere }}">Brugere</th>
+      <th class="num" title="Artikelvisninger i de samme 6 måneder året før. Kunder med under 30 er ikke med, fordi små tal giver store procenter.">Året før</th>
+      <th class="num" title="Artikelvisninger i de seneste 6 hele måneder. Udtrækkets egen måned tæller ikke.">Seneste 6 md.</th>
+      <th class="num" title="Seneste 6 md. sammenlignet med året før. 'Gået i nul': ingen visninger i de seneste 6 måneder.">Ændring</th>
+      <th title="{{ tip_farve }}">Seneste farve</th><th title="{{ tip_opfoelgning }}">Opfølgning</th><th></th>
     </tr></thead>
     <tbody>
     {% for r in x_raekker %}
@@ -69,12 +80,15 @@
 </div>
 
 <h2 class="rv-h">Ikke kommet i gang <span class="rv-antal">{{ y_raekker|length|dk }} kunder</span></h2>
-<p class="rv-sub">Nystartede kunder med højst {{ y_graense }} artikelvisninger pr. måned i gennemsnit de første 2 hele måneder efter start. Kunder, der har læst noget i den seneste hele måned, er ikke med. Ældste start øverst.</p>
+<p class="rv-sub">Nystartede kunder med højst {{ y_graense }} artikelvisninger pr. måned i gennemsnit de første 2 hele måneder efter start. Kunder, der siden har haft en hel måned over grænsen, er kommet i gang og er ikke med. Ældste start øverst.</p>
 <div class="v-table-wrap">
   <table class="v-table">
     <thead><tr>
-      <th></th><th>Kunde</th><th>Brand</th><th class="num">Brugere</th><th>Startdato</th><th class="num">Snit pr. md.</th>
-      <th>Seneste farve</th><th>Opfølgning</th><th></th>
+      <th></th><th>Kunde</th><th>Brand</th>
+      <th class="num" title="{{ tip_brugere }}">Brugere</th>
+      <th title="Kundens første aktive, betalte abonnement inden for de seneste 12 måneder. En prøve tæller ikke, og et skift fra et andet betalt abonnement gør ikke kunden nystartet.">Startdato</th>
+      <th class="num" title="Gennemsnitlige artikelvisninger pr. måned i de første 2 hele måneder efter startmåneden.">Snit pr. md.</th>
+      <th title="{{ tip_farve }}">Seneste farve</th><th title="{{ tip_opfoelgning }}">Opfølgning</th><th></th>
     </tr></thead>
     <tbody>
     {% for r in y_raekker %}

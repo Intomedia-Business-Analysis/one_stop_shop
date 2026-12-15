@@ -8,8 +8,11 @@
 <div class="v-table-wrap">
   <table class="v-table">
     <thead><tr>
-      <th></th><th>Kunde</th><th>Brand</th><th>Seneste farve</th><th>Første opkald</th><th class="num">Før</th>
-      {% for m in maaneder %}<th class="num">{{ m }}{% if loop.last %}*{% endif %}</th>{% endfor %}
+      <th></th><th>Kunde</th><th>Brand</th>
+      <th title="Farven fra kundens seneste registrering.">Seneste farve</th>
+      <th title="Datoen for kundens første registrering.">Første opkald</th>
+      <th class="num" title="Snit pr. dag i de 6 hele måneder før måneden for første opkald.">Før</th>
+      {% for m in maaneder %}<th class="num" title="Snit pr. dag i måneden. Rødt i seneste måned: 0 eller lavere end Før.{% if loop.last %} Kun målt delvist ({{ delvis }}).{% endif %}">{{ m }}{% if loop.last %}*{% endif %}</th>{% endfor %}
     </tr></thead>
     <tbody>
     {% for r in raekker %}
