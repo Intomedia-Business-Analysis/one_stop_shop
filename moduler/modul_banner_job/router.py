@@ -43,6 +43,8 @@ async def banner_job_page(request: Request, user=Depends(get_current_user)):
 
 @router.get("/owners")
 async def banner_job_owners(pipeline: str = "banner", country: str = "dk", user=Depends(get_current_user)):
+    if not has_access(user, "salesperson"):
+        raise HTTPException(403, "Ingen adgang")
     _check_pipeline(pipeline)
     _check_country(country)
     try:
@@ -62,6 +64,8 @@ async def banner_job_kpi(
     brand: str | None = None,
     user=Depends(get_current_user),
 ):
+    if not has_access(user, "salesperson"):
+        raise HTTPException(403, "Ingen adgang")
     _check_pipeline(pipeline)
     _check_country(country)
     try:
@@ -82,6 +86,8 @@ async def banner_job_top_customers(
     brand: str | None = None,
     user=Depends(get_current_user),
 ):
+    if not has_access(user, "salesperson"):
+        raise HTTPException(403, "Ingen adgang")
     _check_pipeline(pipeline)
     _check_country(country)
     try:
@@ -121,6 +127,8 @@ async def banner_job_heatmap(
     brand: str | None = None,
     user=Depends(get_current_user),
 ):
+    if not has_access(user, "salesperson"):
+        raise HTTPException(403, "Ingen adgang")
     _check_pipeline(pipeline)
     _check_country(country)
     try:
@@ -177,6 +185,8 @@ async def banner_job_customer_history(
     country: str = "dk",
     user=Depends(get_current_user),
 ):
+    if not has_access(user, "salesperson"):
+        raise HTTPException(403, "Ingen adgang")
     _check_pipeline(pipeline)
     _check_country(country)
     if not org_id:
