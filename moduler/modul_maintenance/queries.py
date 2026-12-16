@@ -177,6 +177,7 @@ KILDER = [
         "titel":         "Licensfelter i Pipedrive (Monitor)",
         "tabel":         "PipedriveOrgLicenseWritten",
         "kilde":         "license_updater",   # = source i record_run() i main.py
+        "scope":         "monitor",           # = KONTO; Watch har sin egen række
         "repo":          "license_updater_pipedrive_monitor",
         "opgave":        "License updater monitor",
         "plan_tekst":    "Dagligt kl. 16:40",
@@ -195,12 +196,35 @@ KILDER = [
         # SKRIVES. En dag uden ændringer (fx en søndag) flytter ikke
         # tidsstemplet, så fallbacken kan se forsinket ud, selv om alt er i
         # orden. Kørselsloggen er det rigtige signal. written_at er UTC.
-        "fallback_sql":  "SELECT MAX(written_at) FROM dbo.PipedriveOrgLicenseWritten",
+        "fallback_sql":  """SELECT MAX(written_at) FROM dbo.PipedriveOrgLicenseWritten
+                            WHERE account = 'monitor'""",
         "fallback_tekst": "MAX(written_at) i skriveloggen (kun dage med skrivninger)",
         "fallback_tz":   "utc",
         "data_sql":      None,
         "bruges_af":     ["Licensfelterne på organisationer i Pipedrive "
                           "(sælgere, Sales Ops, Monitor-teamet)"],
+    },
+    {
+        # Samme job og source som Monitor, kørt med KONTO=watch_medier. Live
+        # 15-12-2026. Første kørsel skrev alle 11.457 nøgler; derefter få.
+        "id":            "license_updater_watch",
+        "titel":         "Licensfelter i Pipedrive (Watch DK)",
+        "tabel":         "PipedriveOrgLicenseWritten",
+        "kilde":         "license_updater",
+        "scope":         "watch_medier",
+        "repo":          "license_updater_pipedrive_monitor",
+        "opgave":        "License updater Watch DK",
+        "plan_tekst":    "Dagligt kl. 16:55",
+        "plan":          {"tider": ["16:55"]},
+        "forsinkelse_min": 60,
+        "plausibilitet": True,
+        "fallback_sql":  """SELECT MAX(written_at) FROM dbo.PipedriveOrgLicenseWritten
+                            WHERE account = 'watch_medier'""",
+        "fallback_tekst": "MAX(written_at) i skriveloggen (kun dage med skrivninger)",
+        "fallback_tz":   "utc",
+        "data_sql":      None,
+        "bruges_af":     ["Licensfelterne på organisationer i Pipedrive "
+                          "(sælgere, Watch Medier, Kasper)"],
     },
     {
         "id":            "zuora_retention",
@@ -441,7 +465,11 @@ def _log_findes(cur) -> bool:
 
 
 def _seneste_koersler(cur) -> dict:
-    """{source: {seneste: række, seneste_ok: række}} — to opslag pr. kilde.
+    """{(source, scope): {seneste: række, seneste_ok: række}} — to opslag pr. kilde.
+
+    Nøglen er (source, scope), ikke source alene: license_updater kører for to
+    Pipedrive-konti under samme source, og uden scope overskrev Watch-kørslen
+    kl. 16:55 Monitors række (15-12-2026). Kilder uden scope får None.
 
     Begge er nødvendige: den SENESTE kørsel fortæller, om det gik galt lige nu,
     mens den seneste OK-kørsel fortæller, hvor friske data reelt er. En kilde,
@@ -450,25 +478,25 @@ def _seneste_koersler(cur) -> dict:
     """
     cur.execute(f"""
         WITH rangeret AS (
-            SELECT source, target_table, status, started_at, finished_at,
+            SELECT source, scope, target_table, status, started_at, finished_at,
                    rows_written, data_through, message, host,
-                   ROW_NUMBER() OVER (PARTITION BY source
+                   ROW_NUMBER() OVER (PARTITION BY source, scope
                                       ORDER BY started_at DESC, id DESC) AS rn_alle,
-                   ROW_NUMBER() OVER (PARTITION BY source
+                   ROW_NUMBER() OVER (PARTITION BY source, scope
                                       ORDER BY CASE WHEN status = 'ok' THEN 0 ELSE 1 END,
                                                started_at DESC, id DESC) AS rn_ok
             FROM dbo.{LOG_TABEL}
         )
-        SELECT source, target_table, status, started_at, finished_at,
+        SELECT source, scope, target_table, status, started_at, finished_at,
                rows_written, data_through, message, host, rn_alle, rn_ok
         FROM rangeret
         WHERE rn_alle = 1 OR (rn_ok = 1 AND status = 'ok')
     """)
     ud: dict = {}
     for r in cur.fetchall():
-        (source, tabel, status, start, slut, raekker, data_through,
+        (source, scope, tabel, status, start, slut, raekker, data_through,
          besked, host, rn_alle, rn_ok) = r
-        post = ud.setdefault(source, {"seneste": None, "seneste_ok": None})
+        post = ud.setdefault((source, scope), {"seneste": None, "seneste_ok": None})
         raekke = {
             "tabel": tabel, "status": status, "startet": start, "afsluttet": slut,
             "raekker": raekker, "data_through": data_through,
@@ -482,18 +510,18 @@ def _seneste_koersler(cur) -> dict:
 
 
 def _historik(cur, dage: int = 7) -> dict:
-    """{source: [kørsler]} for de sidste `dage` — til den lille tidslinje pr. kilde."""
+    """{(source, scope): [kørsler]} for de sidste `dage` — til den lille tidslinje pr. kilde."""
     cur.execute(f"""
-        SELECT source, status, started_at, finished_at, rows_written, message
+        SELECT source, scope, status, started_at, finished_at, rows_written, message
         FROM dbo.{LOG_TABEL}
         WHERE started_at >= DATEADD(day, -%s, GETDATE())
         ORDER BY started_at DESC
     """, (dage,))
     ud: dict = {}
-    for source, status, start, slut, raekker, besked in cur.fetchall():
+    for source, scope, status, start, slut, raekker, besked in cur.fetchall():
         # Højst 40 pr. kilde: den frekvente Pipedrive-sync alene laver ~340
         # kørsler på en uge, og tidslinjen viser kun de nyeste.
-        liste = ud.setdefault(source, [])
+        liste = ud.setdefault((source, scope), [])
         if len(liste) < 40:
             liste.append({"status": status, "startet": start, "afsluttet": slut,
                           "raekker": raekker, "besked": besked})
@@ -892,7 +920,8 @@ def db_maintenance_overblik() -> dict:
 
     raekker = []
     for kilde in KILDER:
-        post = log.get(kilde["kilde"], {})
+        log_noegle = (kilde["kilde"], kilde.get("scope"))
+        post = log.get(log_noegle, {})
         seneste = post.get("seneste")
         seneste_ok = post.get("seneste_ok")
 
@@ -921,7 +950,7 @@ def db_maintenance_overblik() -> dict:
             vurdering = {"status": "ukendt", "forklaring": fil["fejl"]}
         else:
             vurdering = _vurder(kilde, seneste, seneste_ok, fallback, nu,
-                                nulkontroller.get(kilde["id"]), historik.get(kilde["kilde"]))
+                                nulkontroller.get(kilde["id"]), historik.get(log_noegle))
 
         landet = None
         if seneste_ok:
@@ -947,7 +976,7 @@ def db_maintenance_overblik() -> dict:
             "seneste":        seneste,
             "raekker_sidst":  (seneste_ok or {}).get("raekker"),
             "data_through":   (seneste_ok or {}).get("data_through") or datadatoer.get(kilde["id"]),
-            "historik":       historik.get(kilde["kilde"], []),
+            "historik":       historik.get(log_noegle, []),
             "fil":            fil,
             "gruppe":         gruppe_for(kilde),
             "nulkontrol":     nulkontroller.get(kilde["id"]),
