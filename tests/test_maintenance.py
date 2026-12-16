@@ -392,7 +392,7 @@ def test_gruppen_udledes_af_kilden():
     forventet = {
         "pipedrive_sync": "task", "acv_updater": "task",
         "currencycollector": "task", "programmatic": "task",
-        "license_updater": "task",
+        "license_updater": "task", "license_updater_watch": "task",
         "zuora_acv_fil": "fil", "usage_forbrug": "fil", "usage_kobling": "fil",
         "zuora_retention": "manuel", "budget": "manuel",
         "saelgerbudget": "manuel", "forecast": "manuel",
@@ -452,7 +452,8 @@ def test_alle_kilder_har_de_felter_dashboardet_render():
 def test_kilde_id_og_logkilde_er_unikke():
     ider = [k["id"] for k in q.KILDER]
     assert len(ider) == len(set(ider))
-    kilder = [k["kilde"] for k in q.KILDER]
+    # Loggen slås op på (source, scope), så det er parret, der skal være unikt.
+    kilder = [(k["kilde"], k.get("scope")) for k in q.KILDER]
     assert len(kilder) == len(set(kilder))
 
 
