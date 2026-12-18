@@ -393,7 +393,8 @@ def test_gruppen_udledes_af_kilden():
         "pipedrive_sync": "task", "acv_updater": "task",
         "currencycollector": "task", "programmatic": "task",
         "license_updater": "task", "license_updater_watch": "task",
-        "zuora_acv_fil": "fil", "usage_forbrug": "fil", "usage_kobling": "fil",
+        "zuora_acv_fil": "fil", "retention_v2_konti": "fil", "retention_v2_abonnementer": "fil",
+        "retention_v2_forbrug": "fil", "retention_v2_aftaler": "fil",
         "zuora_retention": "manuel", "budget": "manuel",
         "saelgerbudget": "manuel", "forecast": "manuel",
     }

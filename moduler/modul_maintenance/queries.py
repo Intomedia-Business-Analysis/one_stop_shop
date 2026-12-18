@@ -261,42 +261,65 @@ KILDER = [
         "fallback_tekst": "Nyeste ACV_snapshot_DDMMYYYY-fil i snapshot-mappen",
         "bruges_af":     ["Portfolio Alignment"],
     },
+    # Retention v2: de fire udtræk køres samme dag, men står som hver sin række.
+    # Bliver kun én fil opdateret, regnes listerne på blandede datoer, og det
+    # ville være usynligt i en fælles række. Månedlig kadence, 35 dage.
     {
-        "id":            "usage_forbrug",
-        "titel":         "Retention forbrug (Snowplow)",
+        "id":            "retention_v2_konti",
+        "titel":         "Retention v2 konti (20)",
         "tabel":         None,                      # ligger ikke i databasen
-        "kilde":         "usage_forbrug",
-        "repo":          "one_stop_shop/modul_retention",
+        "kilde":         "retention_v2_konti",
+        "repo":          "one_stop_shop/modul_retention_v2",
         "opgave":        "Manuelt eksport fra Redshift via DataGrip",
-        "plan_tekst":    "Månedligt — usage_kunde_DDMMYYYY lægges i Retention-mappen",
+        "plan_tekst":    "Månedligt, 20_konti_DDMMYYYY lægges i retention_v2-mappen",
         "plan":          None,
-        # Månedlig kadence. Filens alder er ikke kosmetisk her: signalet er
-        # "læste 0 gange i sidste HELE måned", så en forældet fil betyder, at
-        # churn-risikoen regnes på en måned, der ikke længere er den seneste.
-        # Se modul_retention/usage.py, hvor et tidligere dagsbaseret signal
-        # blev fjernet netop fordi filens alder flyttede 77 % af kunderne til
-        # en værre zone helt af sig selv.
         "max_alder_dage": 35,
         "fil":           True,
-        "fallback_tekst": "Nyeste usage_kunde_DDMMYYYY-fil i Retention-mappen",
-        "bruges_af":     ["Opkald og risiko", "Operationel og Performance"],
+        "fallback_tekst": "Nyeste 20_konti_DDMMYYYY-fil i retention_v2-mappen",
+        "bruges_af":     ["Arbejdsliste", "Oversigt"],
     },
     {
-        "id":            "usage_kobling",
-        "titel":         "Retention kontokobling",
+        "id":            "retention_v2_abonnementer",
+        "titel":         "Retention v2 abonnementer (21)",
         "tabel":         None,
-        "kilde":         "usage_kobling",
-        "repo":          "one_stop_shop/modul_retention",
+        "kilde":         "retention_v2_abonnementer",
+        "repo":          "one_stop_shop/modul_retention_v2",
         "opgave":        "Manuelt eksport fra Redshift via DataGrip",
-        "plan_tekst":    "Månedligt — dm_kobling_DDMMYYYY, samme mappe som forbruget",
+        "plan_tekst":    "Månedligt, 21_abonnementer_DDMMYYYY lægges i retention_v2-mappen",
         "plan":          None,
-        # Eksporteres sammen med forbrugsfilen, men står som sin egen række:
-        # bliver kun den ene opdateret, kan forbrug ikke oversættes til kunder,
-        # og det ville være usynligt i en fælles række.
         "max_alder_dage": 35,
         "fil":           True,
-        "fallback_tekst": "Nyeste dm_kobling_DDMMYYYY-fil i Retention-mappen",
-        "bruges_af":     ["Opkald og risiko", "Operationel og Performance"],
+        "fallback_tekst": "Nyeste 21_abonnementer_DDMMYYYY-fil i retention_v2-mappen",
+        "bruges_af":     ["Arbejdsliste", "Oversigt"],
+    },
+    {
+        "id":            "retention_v2_forbrug",
+        "titel":         "Retention v2 forbrug (22)",
+        "tabel":         None,
+        "kilde":         "retention_v2_forbrug",
+        "repo":          "one_stop_shop/modul_retention_v2",
+        "opgave":        "Manuelt eksport fra Redshift via DataGrip",
+        "plan_tekst":    "Månedligt, 22_forbrug_DDMMYYYY lægges i retention_v2-mappen",
+        "plan":          None,
+        # Datoen i dette filnavn sætter vinduet: seneste hele måned er måneden før.
+        "max_alder_dage": 35,
+        "fil":           True,
+        "fallback_tekst": "Nyeste 22_forbrug_DDMMYYYY-fil i retention_v2-mappen",
+        "bruges_af":     ["Arbejdsliste", "Oversigt"],
+    },
+    {
+        "id":            "retention_v2_aftaler",
+        "titel":         "Retention v2 aftaler (23)",
+        "tabel":         None,
+        "kilde":         "retention_v2_aftaler",
+        "repo":          "one_stop_shop/modul_retention_v2",
+        "opgave":        "Manuelt eksport fra Redshift via DataGrip",
+        "plan_tekst":    "Månedligt, 23_aftaler_DDMMYYYY lægges i retention_v2-mappen",
+        "plan":          None,
+        "max_alder_dage": 35,
+        "fil":           True,
+        "fallback_tekst": "Nyeste 23_aftaler_DDMMYYYY-fil i retention_v2-mappen",
+        "bruges_af":     ["Kundepanelet på Arbejdsliste og Oversigt"],
     },
     {
         "id":            "budget",
@@ -585,19 +608,21 @@ def _som_datetime(vaerdi, tz: str, nu: datetime) -> datetime | None:
 
 
 # De filbaserede kilder: hvilket modul der ved, hvor filen ligger, og hvad den
-# hedder. Stierne selv står i .env (ZUORA_SNAPSHOT_DIR, USAGE_SNAPSHOT_DIR) og
+# hedder. Stierne selv står i .env (ZUORA_SNAPSHOT_DIR, RETENTION_V2_DATA_DIR) og
 # gentages IKKE her — modulerne læser dem allerede, og to steder ville drive
 # fra hinanden.
 _FIL_FINDERE = {
     "zuora_acv_fil": ("moduler.modul_portfolio_alignment.queries",
                       "find_latest_snapshot", "get_snapshot_dir",
                       "ACV_snapshot"),
-    "usage_forbrug": ("moduler.modul_retention.usage",
-                      "find_latest_usage_file", "get_usage_dir",
-                      "usage_kunde"),
-    "usage_kobling": ("moduler.modul_retention.usage",
-                      "find_latest_kobling_file", "get_usage_dir",
-                      "dm_kobling"),
+    "retention_v2_konti":        ("moduler.modul_retention_v2.beregning",
+                                  "nyeste", "_datamappe", "20_konti"),
+    "retention_v2_abonnementer": ("moduler.modul_retention_v2.beregning",
+                                  "nyeste", "_datamappe", "21_abonnementer"),
+    "retention_v2_forbrug":      ("moduler.modul_retention_v2.beregning",
+                                  "nyeste", "_datamappe", "22_forbrug"),
+    "retention_v2_aftaler":      ("moduler.modul_retention_v2.beregning",
+                                  "nyeste", "_datamappe", "23_aftaler"),
 }
 
 # Dato-suffikset DDMMYYYY er fælles for alle eksport-typerne. Mønsteret står
@@ -623,7 +648,7 @@ def _fil_status(kilde_id: str) -> dict:
 
     try:
         mappe = hent_mappe()
-        sti = find()
+        sti = find(praefiks) if finder_navn == "nyeste" else find()
     except Exception as e:
         return {"fejl": f"Kunne ikke læse eksport-mappen: {e}"}
 
